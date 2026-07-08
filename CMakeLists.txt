@@ -37,7 +37,7 @@ add_executable(${PROJECT_NAME}
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
-    core/include
+    core/inc
 )
 
 # Pull in standard library dependencies, ETL, and RTT
