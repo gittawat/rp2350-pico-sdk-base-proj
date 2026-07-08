@@ -33,7 +33,11 @@ target_include_directories(rtt PUBLIC
 )
 
 add_executable(${PROJECT_NAME}
-    main.cpp
+    core/src/main.cpp
+)
+
+target_include_directories(${PROJECT_NAME} PUBLIC
+    core/include
 )
 
 # Pull in standard library dependencies, ETL, and RTT
