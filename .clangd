@@ -1,5 +1,10 @@
 CompileFlags:
   CompilationDatabase: "build"
+  QueryDriver:
+    - "/usr/bin/arm-none-eabi-gcc"
+    - "/usr/bin/arm-none-eabi-g++"
+    - "arm-none-eabi-gcc"
+    - "arm-none-eabi-g++"
 
 Diagnostics:
   # Suppressing 'header not used' warning
