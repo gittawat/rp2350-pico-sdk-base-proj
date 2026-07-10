@@ -1,0 +1,39 @@
+BasedOnStyle: LLVM
+
+IndentWidth: 4
+TabWidth: 4
+UseTab: ForIndentation
+ContinuationIndentWidth: 4
+
+BreakBeforeBraces: Attach
+BreakBeforeBinaryOperators: NonAssignment
+BreakConstructorInitializers: BeforeComma
+
+AllowShortBlocksOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortLoopsOnASingleLine: false
+AllowShortIfStatementsOnASingleLine: Never
+
+IndentCaseLabels: true
+IndentPPDirectives: BeforeHash
+
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+ColumnLimit: 120
+ReflowComments: true
+
+InsertNewlineAtEOF: true
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+
+IncludeCategories:
+  - Regex: '^(<|")(.*/)?pico/.*(>|")$'
+    Priority: 1
+  - Regex: '^(<|")hardware/.*(>|")$'
+    Priority: 2
+  - Regex: '^(<|")(SEGGER_RTT.*)(>|")$'
+    Priority: 3
+  - Regex: '.*'
+    Priority: 0
