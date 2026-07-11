@@ -38,7 +38,6 @@ int main() {
     uint8_t  addrlen;
     uint16_t rxsize;
     uint32_t pkt = 0;
-    bool     socket_open = false;
 
     while (true) {
         uint8_t status;
@@ -46,35 +45,22 @@ int main() {
 
         switch (status) {
         case SOCK_CLOSED:
-            if (socket_open) {
-                SEGGER_RTT_WriteString(0, "socket closed\r\n");
-                socket_open = false;
-            }
-            // Fall through to re-open
         case SOCK_INIT:
-            socket_open = true;
             socket(SOCK_ECHO, Sn_MR_UDP4, ECHO_PORT, SOCK_IO_NONBLOCK);
-            break;
-
-        case SOCK_ESTABLISHED:
             break;
 
         case SOCK_UDP:
             getsockopt(SOCK_ECHO, SO_RECVBUF, &rxsize);
-            if (rxsize > 0) {
+            while (rxsize > 0) {
                 if (rxsize > sizeof(buf)) rxsize = sizeof(buf);
                 addrlen = sizeof(destip);
                 int32_t n = recvfrom(SOCK_ECHO, buf, rxsize, destip, &destport, &addrlen);
                 if (n > 0) {
                     pkt++;
-                    SEGGER_RTT_printf(0, "[%u] rx %d echo\r\n", pkt, n);
-                    int32_t sent = sendto(SOCK_ECHO, buf, n, destip, destport, (uint8_t)4);
-                    if (sent < 0) SEGGER_RTT_printf(0, "  send err %d\r\n", sent);
+                    sendto(SOCK_ECHO, buf, n, destip, destport, (uint8_t)4);
                 }
+                getsockopt(SOCK_ECHO, SO_RECVBUF, &rxsize);
             }
-            break;
-
-        default:
             break;
         }
     }
