@@ -1,44 +1,81 @@
 #include "pico/stdlib.h"
 #include "SEGGER_RTT.h"
-#include "etl/vector.h"
+
+#include "wizchip_conf.h"
+#include "wizchip_spi.h"
+#include "socket.h"
+
+constexpr uint LED_PIN = 25;
+constexpr uint8_t SOCK_ECHO = 0;
+constexpr uint16_t ECHO_PORT = 27181;
+
+static wiz_NetInfo g_net_info = {
+    .mac = {0x00, 0x08, 0xDC, 0x12, 0x34, 0x56},
+    .ip  = {10, 10, 10, 10},
+    .sn  = {255, 255, 255, 0},
+    .gw  = {10, 10, 10, 1},
+    .dns = {10, 10, 10, 1},
+    .ipmode = NETINFO_STATIC_ALL,
+};
 
 int main() {
-  // Initialize SEGGER RTT
-  SEGGER_RTT_Init();
-  SEGGER_RTT_WriteString(0, "System Initializing over RTT...\r\n");
+    SEGGER_RTT_Init();
+    SEGGER_RTT_WriteString(0, "=== W6300 UDP Echo ===\r\n");
+    gpio_init(LED_PIN);
+    gpio_set_dir(LED_PIN, GPIO_OUT);
 
-  // LD2 (Green LED) is tied directly to GPIO25 on the W6300-EVB-Pico2
-  const uint LED_PIN = 25;
+    wizchip_spi_initialize();
+    wizchip_cris_initialize();
+    wizchip_reset();
+    wizchip_initialize();
+    wizchip_check();
+    network_initialize(g_net_info);
+    SEGGER_RTT_WriteString(0, "W6300 init OK\r\n");
 
-  // Initialize the chosen GPIO pin
-  gpio_init(LED_PIN);
+    uint8_t  buf[64];
+    uint8_t  destip[16];
+    uint16_t destport;
+    uint8_t  addrlen;
+    uint16_t rxsize;
+    uint32_t pkt = 0;
+    bool     socket_open = false;
 
-  // Set the pin direction to output
-  gpio_set_dir(LED_PIN, GPIO_OUT);
+    while (true) {
+        uint8_t status;
+        getsockopt(SOCK_ECHO, SO_STATUS, &status);
 
-  // Define an ETL vector of integers with a capacity of 5
-  etl::vector<int, 5> numbers;
-  numbers.push_back(10);
-  numbers.push_back(20);
-  numbers.push_back(30);
+        switch (status) {
+        case SOCK_CLOSED:
+            if (socket_open) {
+                SEGGER_RTT_WriteString(0, "socket closed\r\n");
+                socket_open = false;
+            }
+            // Fall through to re-open
+        case SOCK_INIT:
+            socket_open = true;
+            socket(SOCK_ECHO, Sn_MR_UDP4, ECHO_PORT, SOCK_IO_NONBLOCK);
+            break;
 
-  SEGGER_RTT_printf(0, "ETL Vector initialized. size: %d, capacity: %d\r\n", 
-                    static_cast<int>(numbers.size()), static_cast<int>(numbers.capacity()));
+        case SOCK_ESTABLISHED:
+            break;
 
-  for (size_t i = 0; i < numbers.size(); ++i) {
-    SEGGER_RTT_printf(0, "  numbers[%d] = %d\r\n", static_cast<int>(i), numbers[i]);
-  }
+        case SOCK_UDP:
+            getsockopt(SOCK_ECHO, SO_RECVBUF, &rxsize);
+            if (rxsize > 0) {
+                if (rxsize > sizeof(buf)) rxsize = sizeof(buf);
+                addrlen = sizeof(destip);
+                int32_t n = recvfrom(SOCK_ECHO, buf, rxsize, destip, &destport, &addrlen);
+                if (n > 0) {
+                    pkt++;
+                    SEGGER_RTT_printf(0, "[%u] rx %d echo\r\n", pkt, n);
+                    int32_t sent = sendto(SOCK_ECHO, buf, n, destip, destport, (uint8_t)4);
+                    if (sent < 0) SEGGER_RTT_printf(0, "  send err %d\r\n", sent);
+                }
+            }
+            break;
 
-  uint32_t loop_count = 0;
-
-  // Infinite loop to toggle the LED status
-  while (true) {
-    gpio_put(LED_PIN, 1); // Turn the LED on
-    sleep_ms(500);        // Delay for 500 milliseconds
-    gpio_put(LED_PIN, 0); // Turn the LED off
-    sleep_ms(500);        // Delay for 500 milliseconds
-
-    loop_count++;
-    SEGGER_RTT_printf(0, "Blinky Loop Count: %u\r\n", loop_count);
-  }
+        default:
+            break;
+        }
+    }
 }
