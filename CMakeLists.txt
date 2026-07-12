@@ -37,7 +37,7 @@ add_executable(${PROJECT_NAME}
 )
 
 # Pull in standard library dependencies, ETL, and RTT
-target_link_libraries(${PROJECT_NAME} pico_stdlib etl rtt)
+target_link_libraries(${PROJECT_NAME} pico_stdlib pico_multicore etl rtt)
 
 # Enable USB standard output and disable UART output (optional, useful for printing)
 #pico_enable_stdio_usb(${PROJECT_NAME} 1)
