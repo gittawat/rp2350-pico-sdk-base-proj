@@ -14,12 +14,10 @@
 #include "hardware/timer.h"
 #include "SEGGER_RTT.h"
 
-extern "C" {
 #include "wizchip_conf.h"
 #include "wizchip_spi.h"
 #include "socket.h"
 #include "wizchip_gpio_irq.h"
-}
 
 /* ========================================================================
    Remora protocol constants
